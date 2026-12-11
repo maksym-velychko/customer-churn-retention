@@ -3,6 +3,36 @@ from pathlib import Path
 
 from src.config import SHEET1_PATH, SHEET2_PATH
 
+def build_features_and_target(
+        df: pd.DataFrame,
+        cutoff_date: pd.Timestamp,
+        horizon_days: int = 60,
+) -> pd.DataFrame:
+    '''Builds customer RFM features before cutoff and churn target over horizon_days.'''
+    horizon_end = cutoff_date + pd.Timedelta(days=horizon_days)
+
+    # Historical transactions strictly cutoff_date to avoid data leakage.
+    past = df[df['InvoiceDate'] < cutoff_date].copy()
+    future = df[(df['InvoiceDate'] >= cutoff_date) & (df['InvoiceDate'] < horizon_end)]
+
+    features = (
+        past.groupby('Customer ID').agg(
+            last_purchase=('InvoiceDate', 'max'),
+            frequency=('Invoice', 'nunique'),
+            monetary=('LineTotal', 'sum'),
+        ).reset_index()
+    )
+
+    # Days since the last purchase prior to cutoff_date.
+    features['recency_days'] = (cutoff_date - features['last_purchase']).dt.days
+    features = features.drop(columns=['last_purchase'])
+
+    # Churn (y = 1) means no purchase activity occurred in [cutoff_date, horizon_end).
+    active_in_future = set(future['Customer ID'].unique())
+    features['y'] = (~features['Customer ID'].isin(active_in_future)).astype(int)
+
+    return features
+
 def load_and_clean_data(
     sheet1_path: Path = SHEET1_PATH, 
     sheet2_path: Path = SHEET2_PATH
