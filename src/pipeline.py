@@ -1,5 +1,6 @@
+import numpy as np
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, FunctionTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
@@ -10,7 +11,17 @@ def build_pipeline():
     Returns:
         pipeline: A scikit-learn Pipeline object that includes preprocessing and a logistic regression model.
     '''
-    numeric_features = ['frequency', 'monetary', 'recency_days']
+    log_columns = ['frequency', 'monetary']
+    linear_columns = ['recency_days']
+
+    # Create a log transformer that imputes missing values, applies log transformation, and scales the features
+    log_transformer = Pipeline(
+        steps=(
+            ('imputer', SimpleImputer(strategy='median')),
+            ('log1p', FunctionTransformer(np.log1p, feature_names_out='one-to-one')),
+            ('scaler', StandardScaler())
+        )
+    )
 
     # Create a numerical transformer that imputes missing values and scales the features
     numerical_transformer = Pipeline(
@@ -23,7 +34,8 @@ def build_pipeline():
     # Create a column transformer that applies the numerical transformer to the specified numeric features
     preprocessor = ColumnTransformer(
         transformers=[
-            ('numerical', numerical_transformer, numeric_features),
+            ('log_transformer', log_transformer, log_columns),
+            ('numerical_transformer', numerical_transformer, linear_columns),
         ]
     )
 
@@ -31,7 +43,7 @@ def build_pipeline():
     pipeline = Pipeline(
         steps=(
             ('preprocessor', preprocessor),
-            ('model', LogisticRegression()),
+            ('model', LogisticRegression(max_iter=1000, random_state=42)),
         )
     )
 

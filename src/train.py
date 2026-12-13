@@ -2,7 +2,8 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import roc_auc_score
 
-from src.preparing_data import build_features_and_target
+from src.preparing_data import build_features_and_target, load_and_clean_data
+from src.pipeline import build_pipeline
 
 def evaluate_top_k(
         y_true: pd.Series,
@@ -22,13 +23,13 @@ def evaluate_top_k(
     n_top = max(1, int(len(y_true) * k_fraction))
 
     # Get the indices of the top predicted churners
-    top_indices = y_proba.sort_value(ascending=False).index[:n_top]
+    top_indices = y_proba.sort_values(ascending=False).index[:n_top]
     total_churners = y_true.sum()
 
     if total_churners == 0:
         return 0.0
 
-    return float(y_true.loc(top_indices).sum() / total_churners)
+    return float(y_true.iloc[top_indices].sum() / total_churners)
 
 def train_and_evaluate(
     df: pd.DataFrame,
@@ -65,3 +66,35 @@ def train_and_evaluate(
         'roc_auc': float(roc_auc_score(y_test, test_proba)),
         f'recall_top_{int(k_fraction * 100)}pct': evaluate_top_k(y_test, test_proba)
     }
+
+def main() -> None:
+    horizon_days = 60
+    train_cutoff = pd.Timestamp('2011-03-01')
+    test_cutoff = pd.Timestamp('2011-09-01')
+    feature_cols = ['recency_days', 'frequency', 'monetary']
+
+    df_clean = load_and_clean_data()
+
+    train_df = build_features_and_target(df_clean, cutoff_date=train_cutoff, horizon_days=horizon_days)
+    test_df = build_features_and_target(df_clean, cutoff_date=test_cutoff, horizon_days=horizon_days)
+
+    X_train, y_train = train_df[feature_cols], train_df['y']
+    X_test, y_test = test_df[feature_cols], test_df['y']
+
+    pipeline = build_pipeline()
+    pipeline.fit(X_train, y_train)
+
+    test_proba = pd.Series(pipeline.predict_proba(X_test)[:, 1], index=X_test.index)
+
+    roc_auc = roc_auc_score(y_test, test_proba)
+    recall_top20 = evaluate_top_k(y_test, test_proba, k_fraction=0.2)
+    base_churn_rate = y_test.mean()
+
+    print(f'Train shape: {X_train.shape}, churn rate: {y_train.mean():.3f}')
+    print(f'Test shape:  {X_test.shape}, churn rate: {base_churn_rate:.3f}')
+    print(f'ROC-AUC:          {roc_auc:.4f}')
+    print(f'Recall@Top20%:    {recall_top20:.4f}')
+
+
+if __name__ == '__main__':
+    main()
