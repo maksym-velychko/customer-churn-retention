@@ -11,8 +11,8 @@ def build_pipeline():
     Returns:
         pipeline: A scikit-learn Pipeline object that includes preprocessing and a logistic regression model.
     '''
-    log_columns = ['frequency', 'monetary']
-    linear_columns = ['recency_days']
+    log_columns = ['frequency', 'monetary', 'avg_monetary', 'purchase_rate']
+    linear_columns = ['recency_days', 'tenure_days']
 
     # Create a log transformer that imputes missing values, applies log transformation, and scales the features
     log_transformer = Pipeline(

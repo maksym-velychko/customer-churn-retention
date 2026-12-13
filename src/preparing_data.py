@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from pathlib import Path
 
@@ -26,6 +27,15 @@ def build_features_and_target(
     # Days since the last purchase prior to cutoff_date.
     features['recency_days'] = (cutoff_date - features['last_purchase']).dt.days
     features = features.drop(columns=['last_purchase'])
+
+    features['avg_monetary'] = np.where(features['frequency'] > 0, features['monetary'] / features['frequency'], 0.0)
+
+    # Additional features: tenure_days and purchase_rate
+    first_purchase = past.groupby('Customer ID')['InvoiceDate'].min()    # Get the first purchase date for each customer
+    tenure = (cutoff_date - first_purchase).dt.days
+    features['tenure_days'] = features['Customer ID'].map(tenure)
+    features['purchase_rate'] = features['frequency'] / (features['recency_days'] + 1)    # Calculate purchase rate as frequency divided by recency_days + 1 to avoid division by zero
+
 
     # Churn (y = 1) means no purchase activity occurred in [cutoff_date, horizon_end).
     active_in_future = set(future['Customer ID'].unique())

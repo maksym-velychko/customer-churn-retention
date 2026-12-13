@@ -71,7 +71,7 @@ def main() -> None:
     horizon_days = 60
     train_cutoff = pd.Timestamp('2011-03-01')
     test_cutoff = pd.Timestamp('2011-09-01')
-    feature_cols = ['recency_days', 'frequency', 'monetary']
+    feature_cols = ['recency_days', 'frequency', 'monetary', 'avg_monetary', 'tenure_days', 'purchase_rate']
 
     df_clean = load_and_clean_data()
 
