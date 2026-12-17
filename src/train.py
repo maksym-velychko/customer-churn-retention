@@ -14,7 +14,7 @@ def evaluate_top_k(
         y_proba: pd.Series,
         k_fraction: float = 0.2,
 ) -> float:
-    '''Evaluates the recall of the top k_fraction of predicted churners.
+    '''Computes churn recall within the top k_fraction highest-risk customers.
     Args:
         y_true: True binary labels (1 for churn, 0 for active).
         y_proba: Predicted probabilities of churn.
@@ -26,14 +26,13 @@ def evaluate_top_k(
     # Determine the number of top predicted churners to evaluate
     n_top = max(1, int(len(y_true) * k_fraction))
 
-    # Get the indices of the top predicted churners
     top_indices = y_proba.sort_values(ascending=False).index[:n_top]
     total_churners = y_true.sum()
 
     if total_churners == 0:
         return 0.0
 
-    return float(y_true.iloc[top_indices].sum() / total_churners)
+    return float(y_true.loc[top_indices].sum() / total_churners)
 
 def train_and_evaluate(
     df: pd.DataFrame,
@@ -44,7 +43,7 @@ def train_and_evaluate(
     horizon_days: int = 60,
     k_fraction: float = 0.2
 ) -> dict[str, float]:
-    '''Trains the model on the training set and evaluates it on the test set.
+    '''Fits the pipeline on a past cutoff and evaluates ranking and top-k recall.
     Args:
         df: The full transaction DataFrame.
         pipeline: A scikit-learn Pipeline object for training and prediction.
@@ -63,17 +62,17 @@ def train_and_evaluate(
     X_test, y_test = test_df[feature_cols], test_df['y']
 
     pipeline.fit(X_train, y_train)
-    # Predict probabilities for the positive class (churn) on the test set
+    # Column 1 is P(y = 1), i.e., probability of churn within horizon_days.
     test_proba = pd.Series(pipeline.predict_proba(X_test)[:, 1], index=X_test.index)
 
     # Extract feature names and coefficients from the trained model
     preprocessor = pipeline.named_steps['preprocessor']
     model = pipeline.named_steps['model']
 
-    # Get feature names and coefficients
     feature_names = preprocessor.get_feature_names_out()
-    coefs = model.coef_[0]  # Assuming binary classification, we take the first (and only) row of coefficients
+    coefs = model.coef_[0]
 
+    # Sort by absolute weight so strongest drivers (positive or negative) appear first.
     coefs_dataframe = pd.DataFrame(
         {
             'features': feature_names,

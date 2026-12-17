@@ -7,10 +7,10 @@ from src.config import SHEET1_PATH, SHEET2_PATH
 def build_features(
         df: pd.DataFrame,
         cutoff_date: pd.Timestamp,
-    ):
-    '''Builds customer RFM features before cutoff and churn target over horizon_days.'''
+    ) -> pd.DataFrame:
+    '''Builds customer RFM and activity features strictly before cutoff_date.'''
     
-    # Historical transactions strictly cutoff_date to avoid data leakage.
+    # Filter strictly before cutoff_date so future transactions never leak into features.
     past = df[df['InvoiceDate'] < cutoff_date].copy()    
     features = (
         past.groupby('Customer ID').agg(
@@ -20,17 +20,18 @@ def build_features(
         ).reset_index()
     )
     
-    # Days since the last purchase prior to cutoff_date.
     features['recency_days'] = (cutoff_date - features['last_purchase']).dt.days
     features = features.drop(columns=['last_purchase'])
-    
+
+    # Guard against zero frequency even though valid past rows have >= 1 invoice.
     features['avg_monetary'] = np.where(features['frequency'] > 0, features['monetary'] / features['frequency'], 0.0)
     
-    # Additional features: tenure_days and purchase_rate
-    first_purchase = past.groupby('Customer ID')['InvoiceDate'].min()    # Get the first purchase date for each customer
+    first_purchase = past.groupby('Customer ID')['InvoiceDate'].min()
     tenure = (cutoff_date - first_purchase).dt.days
     features['tenure_days'] = features['Customer ID'].map(tenure)
-    features['purchase_rate'] = features['frequency'] / (features['recency_days'] + 1)    # Calculate purchase rate as frequency divided by recency_days + 1 to avoid division by zero
+
+    # Add +1 to recency_days to avoid division by zero when last purchase was on cutoff_date.
+    features['purchase_rate'] = features['frequency'] / (features['recency_days'] + 1)
 
     return features
 
@@ -50,7 +51,7 @@ def build_features_and_target(
     horizon_end = cutoff_date + pd.Timedelta(days=horizon_days)
     future = df[(df['InvoiceDate'] >= cutoff_date) & (df['InvoiceDate'] < horizon_end)]
 
-    # Churn (y = 1) means no purchase activity occurred in [cutoff_date, horizon_end).
+    # Customers with any purchase in the future window are active (y = 0); others churn (y = 1).
     active_in_future = set(future['Customer ID'].unique())
     features['y'] = (~features['Customer ID'].isin(active_in_future)).astype(int)
 
@@ -67,7 +68,7 @@ def load_and_clean_data(
     # Combine the two periods into a single table with a continuous index
     df = pd.concat([sheet1, sheet2], ignore_index=True)
 
-    # Bring the date and price to the correct types; invalid values become NaT/NaN
+    # Coerce malformed dates/prices/quantities to NaN/NaT before dropping invalid records.
     df['InvoiceDate'] = pd.to_datetime(
         df['InvoiceDate'], format='%d.%m.%Y %H:%M', errors='coerce'
     )
@@ -77,11 +78,10 @@ def load_and_clean_data(
     )
     df['Quantity'] = pd.to_numeric(df['Quantity'], errors='coerce')
 
-    # Remove duplicates and records without customer, date or valid price
     df = df.drop_duplicates()
     df = df.dropna(subset=['Customer ID', 'InvoiceDate', 'Price', 'Quantity'])
 
-    # Filter out returns/cancellations and invalid prices at the initial cleaning stage.
+    # Exclude returns/cancellations (non-positive quantity) and non-positive prices.
     df = df[(df['Quantity'] > 0) & (df['Price'] > 0)].copy()
     df['LineTotal'] = df['Quantity'] * df['Price']
 

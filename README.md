@@ -12,7 +12,7 @@ Customer churn prediction pipeline built on historical transaction data, evaluat
   - `avg_monetary` — average order value (`monetary / frequency`)
   - `tenure_days` — customer lifespan up to `cutoff_date` (`cutoff_date - min(InvoiceDate)` over the historical window)
   - `purchase_rate` — purchase intensity (`frequency / (recency_days + 1)`)
-- **Pipeline:** `ColumnTransformer` (log/numerical transformations and scaling) + `LogisticRegression`.
+- **Pipeline & Persistence:** `ColumnTransformer` (log/numerical transformations and scaling) + `LogisticRegression`, serialized via `joblib` to `models/churn_model.joblib`.
 
 ## Current Results
 On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`, `horizon_days = 60`, test set `(5249, 6)` with `churn rate = 0.674`):
@@ -22,10 +22,19 @@ On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`
 `frequency` has the strongest negative impact on churn probability, while `monetary` and `avg_monetary` partially offset each other.
 
 ## Project Structure
-- `src/preparing_data.py` — data loading, cleaning, feature engineering, and target creation
+- `src/preparing_data.py` — data loading, cleaning, feature engineering (`build_features`), and target creation (`build_features_and_target`)
 - `src/pipeline.py` — `ColumnTransformer` and model pipeline definition
-- `src/train.py` — model training, metric evaluation, and coefficient inspection (`coef_`, `intercept_`)
+- `src/train.py` — model training, metric evaluation, coefficient inspection (`coef_`, `intercept_`), and saving the pipeline artifact
+- `src/predict.py` — batch churn probability scoring as of `scoring_date` and top-risk customer flagging (`is_top_risk`)
+- `models/churn_model.joblib` — saved trained pipeline artifact
 
 ## Usage
+Train and save the model:
 ```bash
 python3 -m src.train
+```
+
+## Run scoring on a new dataset:
+```bash 
+python3 -m src.predict
+``` 

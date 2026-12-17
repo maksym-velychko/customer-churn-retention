@@ -11,10 +11,11 @@ def build_pipeline():
     Returns:
         pipeline: A scikit-learn Pipeline object that includes preprocessing and a logistic regression model.
     '''
+    # Skewed positive metrics benefit from log1p before standardization.
     log_columns = ['frequency', 'monetary', 'avg_monetary', 'purchase_rate']
     linear_columns = ['recency_days', 'tenure_days']
 
-    # Create a log transformer that imputes missing values, applies log transformation, and scales the features
+    # Median imputation resists heavy-tail outliers and avoids NaNs entering log1p.
     log_transformer = Pipeline(
         steps=(
             ('imputer', SimpleImputer(strategy='median')),
@@ -23,7 +24,6 @@ def build_pipeline():
         )
     )
 
-    # Create a numerical transformer that imputes missing values and scales the features
     numerical_transformer = Pipeline(
         steps=(
             ('imputer', SimpleImputer(strategy='median')),
@@ -31,7 +31,6 @@ def build_pipeline():
         )
     )
 
-    # Create a column transformer that applies the numerical transformer to the specified numeric features
     preprocessor = ColumnTransformer(
         transformers=[
             ('log_transformer', log_transformer, log_columns),
@@ -39,7 +38,7 @@ def build_pipeline():
         ]
     )
 
-    # Create a pipeline that combines the preprocessor and model
+# Higher max_iter ensures convergence across scaled features with fixed seed for reproducibility.
     pipeline = Pipeline(
         steps=(
             ('preprocessor', preprocessor),
