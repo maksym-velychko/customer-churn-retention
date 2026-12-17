@@ -1,8 +1,11 @@
+import joblib
+
 import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import roc_auc_score
 
+from src.config import BASE_DIR
 from src.preparing_data import build_features_and_target, load_and_clean_data
 from src.pipeline import build_pipeline
 
@@ -107,6 +110,8 @@ def main() -> None:
         feature_cols=feature_cols, 
         horizon_days=horizon_days,
     )
+
+    joblib.dump(pipeline, f'{BASE_DIR}/models/pipeline.joblib')
 
     print(f'Train shape: {training_result['X_train_shape']}, churn rate: {training_result['y_train_mean']:.3f}')
     print(f'Test shape:  {training_result['X_test_shape']}, churn rate: {training_result['y_test_mean']:.3f}')
