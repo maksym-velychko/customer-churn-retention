@@ -26,15 +26,41 @@ On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`
 - `src/pipeline.py` — `ColumnTransformer` and model pipeline definition
 - `src/train.py` — model training, metric evaluation, coefficient inspection (`coef_`, `intercept_`), and saving the pipeline artifact
 - `src/predict.py` — batch churn probability scoring as of `scoring_date` and top-risk customer flagging (`is_top_risk`)
-- `models/churn_model.joblib` — saved trained pipeline artifact
+- `api/` — FastAPI application, `lifespan` model loading, `/health/`, and `/predict/features` endpoints
+- `tests/` — API contract tests, RFM data-preparation unit tests, and model-loading/lifecycle tests
+- `models/pipeline.joblib` — saved trained pipeline artifact
 
-## Usage
-Train and save the model:
+## Quickstart (Local)
 ```bash
-python3 -m src.train
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Run scoring on a new dataset:
-```bash 
-python3 -m src.predict
-``` 
+## Usage:
+### 1. Train the model
+```
+python -m src.train
+```
+### 2. Run batch scoring on a new dataset
+```
+python -m src.predict
+```
+### 3. Run the API server
+```
+uvicorn api.main:app --reload
+```
+
+## API Endpoints
+- `GET /health/` — health check endpoint
+- `POST /predict/features` — batch scoring endpoint, accepts a JSON payload of features and returns churn probabilities and top-risk flags
+
+## Testing
+```bash
+pytest tests/
+```
+
+# Covers:
+- tests/test_api.py — status codes (200, 422, 503), sorting, and risk flagging
+- tests/test_data_preparation.py — cutoff leakage prevention, single-purchase tenure handling, and empty DataFrame schemas
+- tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
