@@ -3,16 +3,7 @@ import joblib
 import pandas as pd
 
 from src.preparing_data import build_features, load_and_clean_data
-from src.config import DEFAULT_MODEL_PATH
-
-FEATURE_COLS = [
-    'recency_days',
-    'frequency',
-    'monetary',
-    'avg_monetary',
-    'tenure_days',
-    'purchase_rate',
-]
+from src.config import DEFAULT_MODEL_PATH, FEATURE_COLS
 
 def predict_churn(
     df: pd.DataFrame,
