@@ -1,13 +1,20 @@
-import joblib
+import os
+from typing import Any
 
+import joblib
+import mlflow
 import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import roc_auc_score
+from pathlib import Path
+from dotenv import load_dotenv, find_dotenv
 
-from src.config import BASE_DIR
+from src.config import DEFAULT_MODEL_PATH
 from src.preparing_data import build_features_and_target, load_and_clean_data
 from src.pipeline import build_pipeline
+
+load_dotenv(find_dotenv())
 
 def evaluate_top_k(
         y_true: pd.Series,
@@ -42,7 +49,7 @@ def train_and_evaluate(
     feature_cols: list[str],
     horizon_days: int = 60,
     k_fraction: float = 0.2
-) -> dict[str, float]:
+) -> dict[str, Any]:
     '''Fits the pipeline on a past cutoff and evaluates ranking and top-k recall.
     Args:
         df: The full transaction DataFrame.
@@ -90,6 +97,7 @@ def train_and_evaluate(
         f'recall_top_{int(k_fraction * 100)}pct': evaluate_top_k(y_test, test_proba),
         'coefs_dataframe': coefs_dataframe,
         'intercept': model.intercept_[0],
+        'k_fraction': k_fraction,
     }
 
 def main() -> None:
@@ -110,7 +118,9 @@ def main() -> None:
         horizon_days=horizon_days,
     )
 
-    joblib.dump(pipeline, f'{BASE_DIR}/models/pipeline.joblib')
+    model_path = Path(DEFAULT_MODEL_PATH)
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(pipeline, model_path)
 
     print(f'Train shape: {training_result['X_train_shape']}, churn rate: {training_result['y_train_mean']:.3f}')
     print(f'Test shape:  {training_result['X_test_shape']}, churn rate: {training_result['y_test_mean']:.3f}')
@@ -119,6 +129,37 @@ def main() -> None:
     print(f'\nIntercept: {training_result['intercept']:.4f}')
     print(training_result['coefs_dataframe'])
 
+    tracking_uri = os.getenv('MLFLOW_TRACKING_URI') or 'file:./mlruns'
+    experiment_name = os.getenv('MLFLOW_EXPERIMENT_NAME') or 'Churn retention system'
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment(experiment_name)
+
+    with mlflow.start_run(run_name='logreg_rfm_baseline'):
+        mlflow.log_params({
+            'train_cutoff': str(train_cutoff.date()),
+            'test_cutoff': str(test_cutoff.date()),
+            'horizon_days': horizon_days,
+            'k_fraction': training_result['k_fraction'],
+            'n_features': len(feature_cols),
+            'train_rows': training_result['X_train_shape'][0],
+            'test_rows': training_result['X_test_shape'][0],
+        })
+
+        mlflow.log_metrics({
+            'roc_auc': training_result['roc_auc'],
+            'recall_top_20pct': training_result['recall_top_20pct'],
+            'intercept': training_result['intercept'],
+            'y_train_mean': float(training_result['y_train_mean']),
+            'y_test_mean': float(training_result['y_test_mean']),
+        })
+
+        mlflow.log_dict({'feature_cols': feature_cols}, 'feature_columns.json')
+        mlflow.log_dict(
+            {'coefficients': training_result['coefs_dataframe'].to_dict(orient='records')},
+            'coefficients.json',
+        )
+
+        mlflow.log_artifact(str(model_path), artifact_path='model')
 
 if __name__ == '__main__':
     main()

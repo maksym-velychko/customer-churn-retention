@@ -38,7 +38,7 @@ def build_pipeline():
         ]
     )
 
-# Higher max_iter ensures convergence across scaled features with fixed seed for reproducibility.
+    # Higher max_iter ensures convergence across scaled features with fixed seed for reproducibility.
     pipeline = Pipeline(
         steps=(
             ('preprocessor', preprocessor),
