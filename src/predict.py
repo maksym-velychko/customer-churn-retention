@@ -1,8 +1,8 @@
 import joblib
 import pandas as pd
 
-from src.preparing_data import build_features, load_and_clean_data
 from src.config import DEFAULT_MODEL_PATH, FEATURE_COLS
+from src.preparing_data import build_features, load_and_clean_data
 
 
 def predict_churn(

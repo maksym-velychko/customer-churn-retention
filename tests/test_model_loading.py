@@ -1,5 +1,6 @@
-from pathlib import Path
 import pickle
+from pathlib import Path
+
 import joblib
 import pytest
 
@@ -15,7 +16,9 @@ def test_load_corrupted_file(tmp_path: Path):
     broken = tmp_path / "broken.joblib"
     broken.write_bytes(b"not a valid joblib payload")
 
-    with pytest.raises((EOFError, ValueError, KeyError, OSError, pickle.UnpicklingError)):
+    with pytest.raises(
+        (EOFError, ValueError, KeyError, OSError, pickle.UnpicklingError)
+    ):
         joblib.load(broken)
 
 

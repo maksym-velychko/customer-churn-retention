@@ -1,18 +1,18 @@
 import os
+from pathlib import Path
 from typing import Any
 
 import joblib
 import mlflow
 import numpy as np
 import pandas as pd
-from sklearn.pipeline import Pipeline
+from dotenv import find_dotenv, load_dotenv
 from sklearn.metrics import roc_auc_score
-from pathlib import Path
-from dotenv import load_dotenv, find_dotenv
+from sklearn.pipeline import Pipeline
 
 from src.config import DEFAULT_MODEL_PATH
-from src.preparing_data import build_features_and_target, load_and_clean_data
 from src.pipeline import build_pipeline
+from src.preparing_data import build_features_and_target, load_and_clean_data
 
 load_dotenv(find_dotenv())
 

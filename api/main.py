@@ -3,9 +3,9 @@ from contextlib import asynccontextmanager
 import joblib
 from fastapi import FastAPI
 
-from src.config import DEFAULT_MODEL_PATH
 from api.routers.health import health_router
 from api.routers.predict import predict_router
+from src.config import DEFAULT_MODEL_PATH
 
 
 @asynccontextmanager

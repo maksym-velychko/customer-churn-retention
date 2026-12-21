@@ -1,6 +1,7 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
 
 from src.config import SHEET1_PATH, SHEET2_PATH
 
