@@ -1,0 +1,19 @@
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / 'data'
+RAW_DIR = DATA_DIR / 'raw'
+
+SHEET1_PATH = RAW_DIR / 'online_retail_II_sheet1.csv'
+SHEET2_PATH = RAW_DIR / 'online_retail_II_sheet2.csv'
+
+DEFAULT_MODEL_PATH = BASE_DIR / 'models' / 'pipeline.joblib'
+
+FEATURE_COLS = [
+    'recency_days',
+    'frequency',
+    'monetary',
+    'avg_monetary',
+    'tenure_days',
+    'purchase_rate',
+]
