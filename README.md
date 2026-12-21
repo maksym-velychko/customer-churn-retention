@@ -12,7 +12,7 @@ Customer churn prediction pipeline built on historical transaction data, evaluat
   - `avg_monetary` — average order value (`monetary / frequency`)
   - `tenure_days` — customer lifespan up to `cutoff_date` (`cutoff_date - min(InvoiceDate)` over the historical window)
   - `purchase_rate` — purchase intensity (`frequency / (recency_days + 1)`)
-- **Pipeline & Persistence:** `ColumnTransformer` (log/numerical transformations and scaling) + `LogisticRegression`, serialized via `joblib` to `models/churn_model.joblib`.
+- **Pipeline & Persistence:** `ColumnTransformer` (log/numerical transformations and scaling) + `LogisticRegression`, serialized via `joblib` to `models/pipeline.joblib`.
 
 ## Current Results
 On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`, `horizon_days = 60`, test set `(5249, 6)` with `churn rate = 0.674`):
@@ -29,6 +29,11 @@ On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`
 - `api/` — FastAPI application, `lifespan` model loading, `/health/`, and `/predict/features` endpoints
 - `tests/` — API contract tests, RFM data-preparation unit tests, and model-loading/lifecycle tests
 - `models/pipeline.joblib` — saved trained pipeline artifact
+- `requirements.txt` — dependencies for local development and testing
+- `Dockerfile` — containerization for API server
+- `docker-compose.yml` — orchestrates API and MLflow server containers
+- `README.md` — this file
+- `LICENSE` — MIT license
 
 ## Quickstart (Local)
 ```bash
@@ -39,16 +44,29 @@ pip install -r requirements.txt
 
 ## Usage:
 ### 1. Train the model
-```
+```bash
 python -m src.train
 ```
 ### 2. Run batch scoring on a new dataset
-```
+```bash
 python -m src.predict
 ```
 ### 3. Run the API server
-```
+```bash
 uvicorn api.main:app --reload
+```
+
+### Docker Compose (API + MLflow)
+```bash
+docker compose up --build -d
+```
+
+- API available at `http://localhost:8000/docs` and MLflow UI at `http://localhost:5000`.
+- Health check endpoint: `http://localhost:8000/health/` (returns `{"status": "ok"}`).
+
+### Stop the services
+```bash
+docker compose down
 ```
 
 ## API Endpoints
@@ -60,7 +78,7 @@ uvicorn api.main:app --reload
 pytest tests/
 ```
 
-# Covers:
+## Covers:
 - tests/test_api.py — status codes (200, 422, 503), sorting, and risk flagging
 - tests/test_data_preparation.py — cutoff leakage prevention, single-purchase tenure handling, and empty DataFrame schemas
 - tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
