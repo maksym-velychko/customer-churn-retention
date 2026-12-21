@@ -7,14 +7,16 @@ from src.config import DEFAULT_MODEL_PATH
 from api.routers.health import health_router
 from api.routers.predict import predict_router
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    '''Load the serialized churn pipeline once at startup and release on shutdown.'''
+    """Load the serialized churn pipeline once at startup and release on shutdown."""
 
     # Store on app.state so routers share one in-memory pipeline across requests.
     app.state.model = joblib.load(DEFAULT_MODEL_PATH)
     yield
 
-app = FastAPI(title='Customer churn retention APP', lifespan=lifespan)
+
+app = FastAPI(title="Customer churn retention APP", lifespan=lifespan)
 app.include_router(health_router)
 app.include_router(predict_router)
