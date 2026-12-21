@@ -1,6 +1,17 @@
-# customer-churn-retention
+# Customer Churn & Retention Ranking
 
 Customer churn prediction pipeline built on historical transaction data, evaluated with both overall ranking (`ROC-AUC`) and top-segment retention (`Recall@Top20%`).
+
+## Problem & Business Objective
+- **Task:** Predict customer churn probability and generate a prioritized Top-K retention list under a limited operational/marketing budget.
+- **Business Impact:** Retaining an existing customer is significantly more cost-effective than acquiring a new one, while retention teams only have capacity to reach a fraction of the customer base.
+
+## Experiment Roadmap (WIP)
+- [X] Exploratory Data Analysis (EDA) & data leakage check
+- [X] Validation strategy setup
+- [X] Baseline model benchmarking
+- [X] Feature engineering & model comparison (Linear models vs. Gradient Boosting)
+- [X] Threshold tuning / Top-K expected value ranking & error analysis
 
 ## Approach & Data
 - **Target (`y`):** no purchases within a `horizon_days` window (default: 60 days) after `cutoff_date`.
@@ -78,7 +89,15 @@ docker compose down
 pytest tests/
 ```
 
-## Covers:
 - tests/test_api.py — status codes (200, 422, 503), sorting, and risk flagging
 - tests/test_data_preparation.py — cutoff leakage prevention, single-purchase tenure handling, and empty DataFrame schemas
 - tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
+
+## CI
+- GitHub Actions workflow runs on every push to `main` and `dev` and PRs, executing unit tests and linting checks.
+
+## Acknowledgements
+- [UCI Machine Learning Repository: Online Retail Dataset](https://archive.ics.uci.edu/ml/datasets/online+retail)
+
+## License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details
