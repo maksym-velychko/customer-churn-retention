@@ -26,6 +26,11 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
+      - name: Lint and format check with Ruff
+        run: |
+          ruff check . 
+          ruff format --check .
+
       - name: Run unit and API tests
         env:
           PYTHONPATH: .
