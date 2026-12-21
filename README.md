@@ -92,3 +92,12 @@ pytest tests/
 - tests/test_api.py — status codes (200, 422, 503), sorting, and risk flagging
 - tests/test_data_preparation.py — cutoff leakage prevention, single-purchase tenure handling, and empty DataFrame schemas
 - tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
+
+## CI
+- GitHub Actions workflow runs on every push to `main` and PRs, executing unit tests and linting checks.
+
+## Acknowledgements
+- [UCI Machine Learning Repository: Online Retail Dataset](https://archive.ics.uci.edu/ml/datasets/online+retail)
+
+## License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details
