@@ -62,7 +62,7 @@ def train_and_evaluate(
         horizon_days: Number of days to look ahead for churn evaluation.
         k_fraction: Fraction of top predicted churners to evaluate recall on.
     Returns:
-        A dictionary containing the ROC AUC score and recall of the top k_fraction predicted churners.
+        Dict with ROC AUC score and recall of top k_fraction churners.
     """
     train_df = build_features_and_target(df, train_cutoff, horizon_days)
     test_df = build_features_and_target(df, test_cutoff, horizon_days)
@@ -133,10 +133,12 @@ def main() -> None:
     joblib.dump(pipeline, model_path)
 
     print(
-        f"Train shape: {training_result['X_train_shape']}, churn rate: {training_result['y_train_mean']:.3f}"
+        f"Train shape: {training_result['X_train_shape']}, "
+        f"churn rate: {training_result['y_train_mean']:.3f}"
     )
     print(
-        f"Test shape:  {training_result['X_test_shape']}, churn rate: {training_result['y_test_mean']:.3f}"
+        f"Test shape:  {training_result['X_test_shape']}, "
+        f"churn rate: {training_result['y_test_mean']:.3f}"
     )
     print(f"ROC-AUC:          {training_result['roc_auc']:.4f}")
     print(f"Recall@Top20%:    {training_result['recall_top_20pct']:.4f}")

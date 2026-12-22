@@ -13,7 +13,7 @@ def predict_churn(
     model = joblib.load(DEFAULT_MODEL_PATH)
     features_df = build_features(df=df, cutoff_date=scoring_date)
 
-    # Pass scoring_date as cutoff so features use only past activity (no future leakage).
+    # Use scoring_date as cutoff so features use past data only.
     probabilities = model.predict_proba(features_df[FEATURE_COLS])[:, 1]
 
     # Column 1 corresponds to churn class (y = 1), not active retention (y = 0).
