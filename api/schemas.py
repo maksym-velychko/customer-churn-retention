@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field
 
+
 class CustomerFeatures(BaseModel):
-    '''Input RFM features for a single customer used during inference.'''
+    """Input RFM features for a single customer used during inference."""
 
     customer_id: int
     recency_days: float = Field(ge=0)
@@ -20,13 +21,13 @@ class BatchPredictRequest(BaseModel):
 
 
 class ScoredCustomer(CustomerFeatures):
-    '''Customer record enriched with predicted churn probability and risk flag.'''
+    """Customer record enriched with predicted churn probability and risk flag."""
 
     churn_proba: float
     is_top_risk: bool
 
 
 class BatchPredictResponse(BaseModel):
-    '''Response container for scored customers ordered by descending risk.'''
-    
+    """Response container for scored customers ordered by descending risk."""
+
     customers: list[ScoredCustomer]

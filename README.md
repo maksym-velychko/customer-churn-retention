@@ -94,7 +94,7 @@ pytest tests/
 - tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
 
 ## CI
-- GitHub Actions workflow runs on every push to `main` and PRs, executing unit tests and linting checks.
+- GitHub Actions workflow runs on pushes and PRs to `main` and `dev`, executing Ruff lint/format checks, unit and API tests (`pytest`), and Docker validation/build.
 
 ## Acknowledgements
 - [UCI Machine Learning Repository: Online Retail Dataset](https://archive.ics.uci.edu/ml/datasets/online+retail)
