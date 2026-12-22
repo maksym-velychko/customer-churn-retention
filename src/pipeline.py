@@ -10,7 +10,7 @@ def build_pipeline():
     """
     Builds a scikit-learn pipeline for preprocessing and modeling.
     Returns:
-        pipeline: A scikit-learn Pipeline object that includes preprocessing and a logistic regression model.
+        pipeline: Pipeline with preprocessing and logistic regression.
     """
     # Skewed positive metrics benefit from log1p before standardization.
     log_columns = ["frequency", "monetary", "avg_monetary", "purchase_rate"]
@@ -39,7 +39,7 @@ def build_pipeline():
         ]
     )
 
-    # Higher max_iter ensures convergence across scaled features with fixed seed for reproducibility.
+    # Higher max_iter aids convergence on scaled features (fixed seed).
     pipeline = Pipeline(
         steps=(
             ("preprocessor", preprocessor),
