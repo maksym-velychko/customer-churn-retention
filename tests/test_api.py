@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from api.main import app
-from src.config import DEFAULT_MODEL_PATH
+from src.config import DEFAULT_LOG_REG_PATH
 
 client = TestClient(app=app)
 
@@ -12,7 +12,7 @@ def test_health_endpoint():
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "model_path": str(DEFAULT_MODEL_PATH),
+        "model_path": str(DEFAULT_LOG_REG_PATH),
     }
 
 

@@ -1,7 +1,7 @@
 import joblib
 import pandas as pd
 
-from src.config import DEFAULT_MODEL_PATH, FEATURE_COLS
+from src.config import DEFAULT_LOG_REG_PATH, FEATURE_COLS
 from src.preparing_data import build_features, load_and_clean_data
 
 
@@ -10,10 +10,10 @@ def predict_churn(
     scoring_date: pd.Timestamp,
     top_fraction: float = 0.2,
 ):
-    model = joblib.load(DEFAULT_MODEL_PATH)
+    model = joblib.load(DEFAULT_LOG_REG_PATH)
     features_df = build_features(df=df, cutoff_date=scoring_date)
 
-    # Use scoring_date as cutoff so features use past data only.
+    # Use scoring_date as cutoff so features use past data only (no leakage).
     probabilities = model.predict_proba(features_df[FEATURE_COLS])[:, 1]
 
     # Column 1 corresponds to churn class (y = 1), not active retention (y = 0).

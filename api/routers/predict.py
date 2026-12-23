@@ -15,13 +15,12 @@ def predict_features(
 
     model = getattr(request.app.state, "model", None)
     if model is None:
-        # Guard against requests before lifespan finishes or loading fails.
+        # Guard requests before lifespan finishes or if loading failed.
         raise HTTPException(status_code=503, detail="Model is not loaded")
 
     if not payload.customers:
         return BatchPredictResponse(customers=[])
 
-    # Align schema fields with sklearn pipeline feature columns.
     df = pd.DataFrame([customer.model_dump() for customer in payload.customers])
     X = df.rename(columns={"customer_id": "Customer ID"})[FEATURE_COLS]
 
