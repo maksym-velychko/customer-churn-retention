@@ -10,7 +10,7 @@ from dotenv import find_dotenv, load_dotenv
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import Pipeline
 
-from src.config import DEFAULT_MODEL_PATH
+from src.config import DEFAULT_LOG_REG_PATH
 from src.pipeline import build_pipeline
 from src.preparing_data import build_features_and_target, load_and_clean_data
 
@@ -62,7 +62,11 @@ def train_and_evaluate(
         horizon_days: Number of days to look ahead for churn evaluation.
         k_fraction: Fraction of top predicted churners to evaluate recall on.
     Returns:
+<<<<<<< HEAD
         Dict with ROC AUC score and recall of top k_fraction churners.
+=======
+        Dict with ROC-AUC score and recall of top k_fraction churners.
+>>>>>>> 6706603 (feat(pipeline): add multi-model dict with RandomForest preprocessing)
     """
     train_df = build_features_and_target(df, train_cutoff, horizon_days)
     test_df = build_features_and_target(df, test_cutoff, horizon_days)
@@ -128,7 +132,7 @@ def main() -> None:
         horizon_days=horizon_days,
     )
 
-    model_path = Path(DEFAULT_MODEL_PATH)
+    model_path = Path(DEFAULT_LOG_REG_PATH)
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(pipeline, model_path)
 
