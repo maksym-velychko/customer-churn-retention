@@ -48,7 +48,7 @@ def _build_preprocessor(to_scale: bool) -> ColumnTransformer:
     return preprocessor
 
 
-def build_pipeline() -> dict[str, Pipeline]:
+def build_pipelines() -> dict[str, Pipeline]:
     """
     Returns a dict of pipelines:
     1. Logistic Regression with preprocessing.
