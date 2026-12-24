@@ -30,9 +30,13 @@ def test_load_wrong_object_type(tmp_path: Path):
     assert not hasattr(loaded, "predict_proba")
 
 
-def test_load_valid_artifact(tmp_path: Path, dummy_model):
+def test_load_valid_artifacts(tmp_path: Path, dummy_models):
     artifact_path = tmp_path / "pipeline.joblib"
-    joblib.dump(dummy_model, artifact_path)
+    joblib.dump(dummy_models, artifact_path)
 
     loaded = joblib.load(artifact_path)
-    assert hasattr(loaded, "predict_proba")
+
+    assert isinstance(loaded, dict)
+    assert set(loaded.keys()) == {"log_reg", "random_forest"}
+    assert hasattr(loaded["log_reg"], "predict_proba")
+    assert hasattr(loaded["random_forest"], "predict_proba")
