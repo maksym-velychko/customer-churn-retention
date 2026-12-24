@@ -19,6 +19,7 @@ def predict_features(
         not models
         or models.get("log_reg") is None
         or models.get("random_forest") is None
+        or models.get("xgboost") is None
     ):
         # Guard requests before lifespan finishes or if loading failed.
         raise HTTPException(status_code=503, detail="Something is not loaded")
@@ -27,6 +28,7 @@ def predict_features(
         return BatchPredictResponse(
             log_reg_customers=[],
             random_forest_customers=[],
+            xgboost_customers=[],
         )
 
     df = pd.DataFrame([customer.model_dump() for customer in payload.customers])
@@ -34,7 +36,7 @@ def predict_features(
 
     predictions = {}
 
-    for model_name in ("log_reg", "random_forest"):
+    for model_name in ("log_reg", "random_forest", "xgboost"):
         model = models[model_name]
         scored_df = df.copy()
 
@@ -57,4 +59,5 @@ def predict_features(
     return BatchPredictResponse(
         log_reg_customers=predictions["log_reg_customers"],
         random_forest_customers=predictions["random_forest_customers"],
+        xgboost_customers=predictions["xgboost_customers"],
     )
