@@ -8,7 +8,7 @@ from dotenv import find_dotenv, load_dotenv
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import Pipeline
 
-from src.config import FEATURE_COLS, MODEL_PATHS
+from src.config import FEATURE_COLS, MODELS_PATHS
 from src.pipeline import build_pipelines
 from src.preparing_data import build_features_and_target, load_and_clean_data
 
@@ -89,7 +89,7 @@ def main() -> None:
 
     for name, metrics in results.items():
         pipeline = metrics["pipeline"]
-        model_path = Path(MODEL_PATHS.get(name, f"models/{name}.joblib"))
+        model_path = Path(MODELS_PATHS.get(name, f"models/{name}.joblib"))
         model_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(pipeline, model_path)
 

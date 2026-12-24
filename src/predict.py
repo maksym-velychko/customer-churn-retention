@@ -1,13 +1,8 @@
 import joblib
 import pandas as pd
 
-from src.config import DEFAULT_LOG_REG_PATH, DEFAULT_RANDOM_FOREST_PATH, FEATURE_COLS
+from src.config import FEATURE_COLS, MODELS_PATHS
 from src.preparing_data import build_features, load_and_clean_data
-
-MODELS_PATHS = {
-    "log_reg": DEFAULT_LOG_REG_PATH,
-    "random_forest": DEFAULT_RANDOM_FOREST_PATH,
-}
 
 
 def predict_churn(
@@ -53,6 +48,7 @@ def main() -> None:
     models_labels = {
         "log_reg": "Logistic Regression",
         "random_forest": "Random Forest",
+        "xgboost": "XGBoost",
     }
 
     for model_key, df_predicted in predictions.items():
