@@ -32,3 +32,4 @@ class BatchPredictResponse(BaseModel):
 
     log_reg_customers: list[ScoredCustomer]
     random_forest_customers: list[ScoredCustomer]
+    xgboost_customers: list[ScoredCustomer]

@@ -5,6 +5,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from xgboost import XGBClassifier
 
 LOG_COLUMNS = ["frequency", "monetary", "avg_monetary", "purchase_rate"]
 LINEAR_COLUMNS = ["recency_days", "tenure_days"]
@@ -35,7 +36,7 @@ def _build_preprocessor(to_scale: bool) -> ColumnTransformer:
 
 
 def build_pipelines() -> dict[str, Pipeline]:
-    """Returns pipelines for Logistic Regression and Random Forest."""
+    """Builds pipelines for Logistic Regression, Random Forest, and XGBoost."""
     linear_preprocessor = _build_preprocessor(to_scale=True)
     tree_preprocessor = _build_preprocessor(to_scale=False)
 
@@ -58,7 +59,24 @@ def build_pipelines() -> dict[str, Pipeline]:
         )
     )
 
+    # XGBoost baseline with 300 trees and fixed seed for reproducibility.
+    xgboost_pipeline = Pipeline(
+        steps=(
+            ("preprocessor", tree_preprocessor),
+            (
+                "xgboost",
+                XGBClassifier(
+                    n_estimators=300,
+                    random_state=42,
+                    eval_metric="logloss",
+                    max_depth=4,
+                ),
+            ),
+        )
+    )
+
     return {
         "log_reg_pipeline": log_reg_pipeline,
         "random_forest_pipeline": random_forest_pipeline,
+        "xgboost_pipeline": xgboost_pipeline,
     }
