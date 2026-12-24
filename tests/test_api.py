@@ -1,7 +1,9 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from api.main import app
-from src.config import DEFAULT_LOG_REG_PATH
+from src.config import DEFAULT_LOG_REG_PATH, DEFAULT_RANDOM_FOREST_PATH
 
 client = TestClient(app=app)
 
@@ -12,7 +14,8 @@ def test_health_endpoint():
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "model_path": str(DEFAULT_LOG_REG_PATH),
+        "log_reg_path": Path(DEFAULT_LOG_REG_PATH).exists(), 
+        "random_forest": Path(DEFAULT_RANDOM_FOREST_PATH).exists(),
     }
 
 
