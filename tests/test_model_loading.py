@@ -4,6 +4,8 @@ from pathlib import Path
 import joblib
 import pytest
 
+EXPECTED_MODEL_KEYS = {"log_reg", "random_forest", "xgboost"}
+
 
 def test_load_missing_file(tmp_path: Path):
     missing = tmp_path / "does_not_exist.joblib"
@@ -37,6 +39,6 @@ def test_load_valid_artifacts(tmp_path: Path, dummy_models):
     loaded = joblib.load(artifact_path)
 
     assert isinstance(loaded, dict)
-    assert set(loaded.keys()) == {"log_reg", "random_forest"}
-    assert hasattr(loaded["log_reg"], "predict_proba")
-    assert hasattr(loaded["random_forest"], "predict_proba")
+    assert set(loaded.keys()) == EXPECTED_MODEL_KEYS
+    for model_name in EXPECTED_MODEL_KEYS:
+        assert hasattr(loaded[model_name], "predict_proba")
