@@ -1,6 +1,6 @@
 # Customer Churn & Retention Ranking
 
-Customer churn prediction pipeline built on historical transaction data, evaluated with both overall ranking (`ROC-AUC`) and top-segment retention (`Recall@Top20%`).
+Customer churn prediction pipeline built on historical transaction data, evaluated with both overall ranking (`ROC-AUC`) and top-segment retention (`Recall@Top20%`). Since `v0.3.0`, the pipeline supports multi-model training and inference across `log_reg`, `random_forest`, and `xgboost`.
 
 ## Problem & Business Objective
 - **Task:** Predict customer churn probability and generate a prioritized Top-K retention list under a limited operational/marketing budget.
@@ -23,10 +23,14 @@ Customer churn prediction pipeline built on historical transaction data, evaluat
   - `avg_monetary` — average order value (`monetary / frequency`)
   - `tenure_days` — customer lifespan up to `cutoff_date` (`cutoff_date - min(InvoiceDate)` over the historical window)
   - `purchase_rate` — purchase intensity (`frequency / (recency_days + 1)`)
-- **Pipeline & Persistence:** `ColumnTransformer` (log/numerical transformations and scaling) + `LogisticRegression`, serialized via `joblib` to `models/pipeline.joblib`.
+- **Pipelines & Persistence:**
+  - `log_reg`: numerical/log preprocessing + scaling + `LogisticRegression`
+  - `random_forest`: `tree_preprocessor` + `RandomForestClassifier`
+  - `xgboost`: `tree_preprocessor` + `XGBClassifier` (`random_state=42`, without `StandardScaler`)
+  - Artifacts are persisted via `joblib` (and MLflow experiment artifacts in `mlartifacts/` are excluded from Git via `.gitignore`).
 
 ## Current Results
-On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`, `horizon_days = 60`, test set `(5249, 6)` with `churn rate = 0.674`):
+On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`, `horizon_days = 60`, test set `(5249, 6)` with `churn rate = 0.674`), baseline `LogisticRegression` reference metrics:
 - **ROC-AUC:** `0.7963`
 - **Recall@Top20%:** `0.2740`
 
@@ -34,12 +38,13 @@ On the time-based split (`train_cutoff = 2011-03-01`, `test_cutoff = 2011-09-01`
 
 ## Project Structure
 - `src/preparing_data.py` — data loading, cleaning, feature engineering (`build_features`), and target creation (`build_features_and_target`)
-- `src/pipeline.py` — `ColumnTransformer` and model pipeline definition
-- `src/train.py` — model training, metric evaluation, coefficient inspection (`coef_`, `intercept_`), and saving the pipeline artifact
-- `src/predict.py` — batch churn probability scoring as of `scoring_date` and top-risk customer flagging (`is_top_risk`)
+- `src/pipeline.py` — preprocessors (`tree_preprocessor`, scaling) and `build_pipelines` (`log_reg`, `random_forest`, `xgboost`)
+- `src/train.py` — multi-model training, metric evaluation, artifact inspection, and saving trained pipelines
+- `src/predict.py` — batch churn probability scoring (`predict_churn`) as of `scoring_date` and top-risk customer flagging (`is_top_risk`)
 - `api/` — FastAPI application, `lifespan` model loading, `/health/`, and `/predict/features` endpoints
 - `tests/` — API contract tests, RFM data-preparation unit tests, and model-loading/lifecycle tests
-- `models/pipeline.joblib` — saved trained pipeline artifact
+- `models/` — saved trained pipeline artifacts (gitignored or release-managed depending on setup)
+- `mlartifacts/` — local MLflow artifacts (ignored in `.gitignore`)
 - `requirements.txt` — dependencies for local development and testing
 - `Dockerfile` — containerization for API server
 - `docker-compose.yml` — orchestrates API and MLflow server containers
@@ -53,51 +58,49 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage:
-### 1. Train the model
+# Usage
 ```bash
-python -m src.train
-```
-### 2. Run batch scoring on a new dataset
-```bash
-python -m src.predict
-```
-### 3. Run the API server
-```bash
+# Train models and save artifacts
+python src/train.py
+
+# Run batch inference and generate top-risk retention list
+python src/predict.py
+
+# Run API server (default: `http://localhost:8000`)
 uvicorn api.main:app --reload
 ```
 
-### Docker Compose (API + MLflow)
+## Docker Compose (API + MLflow)
 ```bash
+docker compose config
 docker compose up --build -d
 ```
+- API docs available at `http://localhost:8000/docs`, and MLflow UI available at `http://localhost:5000`.
+- Health check endpoint: `http://localhost:8000/health/` (returns status and model artifact availability - flags for log_reg, random_forest, and xgboost).
 
-- API available at `http://localhost:8000/docs` and MLflow UI at `http://localhost:5000`.
-- Health check endpoint: `http://localhost:8000/health/` (returns `{"status": "ok"}`).
-
-### Stop the services
+## Stop the services
 ```bash
 docker compose down
 ```
 
-## API Endpoints
-- `GET /health/` — health check endpoint
-- `POST /predict/features` — batch scoring endpoint, accepts a JSON payload of features and returns churn probabilities and top-risk flags
+# API Endpoints
+- GET /health/ — health check endpoint and artifact existence checks for all configured models
+- POST /predict/features — batch scoring endpoint; accepts a JSON payload of customer features (and optional top_fraction) and returns ranked predictions and is_top_risk flags for log_reg_customers, random_forest_customers, and xgboost_customers
 
-## Testing
+# Testing & Quality Checks
 ```bash
+ruff check . && ruff format --check .
 pytest tests/
 ```
-
-- tests/test_api.py — status codes (200, 422, 503), sorting, and risk flagging
+- tests/test_api.py — status codes (200, 422, 503), multi-model sorting, and top-risk flagging
 - tests/test_data_preparation.py — cutoff leakage prevention, single-purchase tenure handling, and empty DataFrame schemas
-- tests/test_model.py — artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
+- tests/test_model.py — multi-model artifact loading, missing/corrupted files via tmp_path, and lifespan state isolation
 
-## CI
-- GitHub Actions workflow runs on pushes and PRs to `main` and `dev`, executing Ruff lint/format checks, unit and API tests (`pytest`), and Docker validation/build.
+# CI
+- GitHub Actions workflow runs on pushes and PRs to main and dev, executing Ruff lint/format checks, unit and API tests (pytest), and Docker validation/build.
 
-## Acknowledgements
+# Acknowledgements
 - [UCI Machine Learning Repository: Online Retail Dataset](https://archive.ics.uci.edu/ml/datasets/online+retail)
 
-## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details
+# License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
