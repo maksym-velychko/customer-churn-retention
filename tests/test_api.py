@@ -1,59 +1,68 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from api.main import app
-from src.config import DEFAULT_MODEL_PATH
+from src.config import MODELS_PATHS
 
-client = TestClient(app=app)
+MODEL_RESPONSE_KEYS = (
+    "log_reg_customers",
+    "random_forest_customers",
+    "xgboost_customers",
+)
 
 
 def test_health_endpoint():
-    response = client.get("/health/")
+    with TestClient(app) as client:
+        response = client.get("/health/")
 
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "model_path": str(DEFAULT_MODEL_PATH),
+        "log_reg_path": Path(MODELS_PATHS["log_reg"]).exists(),
+        "random_forest": Path(MODELS_PATHS["random_forest"]).exists(),
+        "xgboost": Path(MODELS_PATHS["xgboost"]).exists(),
     }
 
 
 def test_predict_features_missing_model_returns_503(valid_payload):
     with TestClient(app) as client:
-        client.app.state.model = None
+        client.app.state.models = None
 
-        response = client.post(url="predict/features/", json=valid_payload)
+        response = client.post(url="/predict/features/", json=valid_payload)
 
         assert response.status_code == 503
 
 
-def test_predict_with_valid_features(valid_payload, dummy_model, monkeypatch):
-    monkeypatch.setattr(app.state, "model", dummy_model)
-    response = client.post(url="predict/features/", json=valid_payload)
+def test_predict_with_valid_features(valid_payload, dummy_models):
+    with TestClient(app) as client:
+        client.app.state.models = dummy_models
+        response = client.post(url="/predict/features", json=valid_payload)
 
-    assert response.status_code == 200
+        assert response.status_code == 200
 
 
 def test_predict_with_invalid_features(invalid_payload):
-    response = client.post(url="predict/features/", json=invalid_payload)
-
-    assert response.status_code == 422
-
-
-def test_predict_features_sorting_and_top_risk(valid_payload, dummy_model):
     with TestClient(app) as client:
-        client.app.state.model = dummy_model
-        response = client.post(url="predict/features", json=valid_payload)
+        response = client.post(url="/predict/features", json=invalid_payload)
+
+        assert response.status_code == 422
+
+
+def test_predict_features_sorting_and_top_risk(valid_payload, dummy_models):
+    with TestClient(app) as client:
+        client.app.state.models = dummy_models
+        response = client.post(url="/predict/features", json=valid_payload)
 
     assert response.status_code == 200
-    customers = response.json()["customers"]
+    data = response.json()
+    expected_count = len(valid_payload["customers"])
 
-    probabilities = []
-    for row in customers:
-        probabilities.append(row["churn_proba"])
+    for key in MODEL_RESPONSE_KEYS:
+        rows = data[key]
+        probabilities = [row["churn_proba"] for row in rows]
+        flags = [row["is_top_risk"] for row in rows]
 
-    assert probabilities == sorted(probabilities, reverse=True)
-
-    flags = []
-    for row in customers:
-        flags.append(row["is_top_risk"])
-
-    assert flags == [True, False, False]
+        assert len(rows) == expected_count
+        assert probabilities == sorted(probabilities, reverse=True)
+        assert flags == [True, False, False]

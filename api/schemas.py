@@ -30,4 +30,6 @@ class ScoredCustomer(CustomerFeatures):
 class BatchPredictResponse(BaseModel):
     """Response container for scored customers ordered by descending risk."""
 
-    customers: list[ScoredCustomer]
+    log_reg_customers: list[ScoredCustomer]
+    random_forest_customers: list[ScoredCustomer]
+    xgboost_customers: list[ScoredCustomer]

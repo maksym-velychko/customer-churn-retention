@@ -13,26 +13,51 @@ def predict_features(
 ) -> BatchPredictResponse:
     """Score a batch of customers from precomputed RFM features and flag top risk."""
 
-    model = getattr(request.app.state, "model", None)
-    if model is None:
-        # Guard against requests before lifespan finishes or loading fails.
-        raise HTTPException(status_code=503, detail="Model is not loaded")
+    models = getattr(request.app.state, "models", None)
+
+    if (
+        not models
+        or models.get("log_reg") is None
+        or models.get("random_forest") is None
+        or models.get("xgboost") is None
+    ):
+        # Guard requests before lifespan finishes or if loading failed.
+        raise HTTPException(status_code=503, detail="Something is not loaded")
 
     if not payload.customers:
-        return BatchPredictResponse(customers=[])
+        return BatchPredictResponse(
+            log_reg_customers=[],
+            random_forest_customers=[],
+            xgboost_customers=[],
+        )
 
-    # Align schema fields with sklearn pipeline feature columns.
     df = pd.DataFrame([customer.model_dump() for customer in payload.customers])
     X = df.rename(columns={"customer_id": "Customer ID"})[FEATURE_COLS]
 
-    # Rank descending first so slicing the top fraction marks the highest-risk cohort.
-    df["churn_proba"] = model.predict_proba(X)[:, 1]
-    df = df.sort_values(by="churn_proba", ascending=False).reset_index(drop=True)
+    predictions = {}
 
-    # Always flag at least one customer for non-empty batches when top_fraction > 0.
-    top_count = max(1, int(len(df) * payload.top_fraction))
-    df["is_top_risk"] = False
-    df.loc[: top_count - 1, "is_top_risk"] = True
+    for model_name in ("log_reg", "random_forest", "xgboost"):
+        model = models[model_name]
+        scored_df = df.copy()
 
-    customers = df.to_dict(orient="records")
-    return BatchPredictResponse(customers=customers)
+        # Sort descending so the top slice is highest risk.
+        scored_df["churn_proba"] = model.predict_proba(X)[:, 1]
+        scored_df = scored_df.sort_values(
+            by="churn_proba",
+            ascending=False,
+        ).reset_index(drop=True)
+
+        # Always flag at least one customer for non-empty batches when top_fraction > 0.
+        top_count = max(1, int(len(scored_df) * payload.top_fraction))
+        scored_df["is_top_risk"] = False
+        scored_df.loc[: top_count - 1, "is_top_risk"] = True
+
+        customers = scored_df.to_dict(orient="records")
+
+        predictions[f"{model_name}_customers"] = customers
+
+    return BatchPredictResponse(
+        log_reg_customers=predictions["log_reg_customers"],
+        random_forest_customers=predictions["random_forest_customers"],
+        xgboost_customers=predictions["xgboost_customers"],
+    )

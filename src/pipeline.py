@@ -1,50 +1,82 @@
 import numpy as np
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from xgboost import XGBClassifier
+
+LOG_COLUMNS = ["frequency", "monetary", "avg_monetary", "purchase_rate"]
+LINEAR_COLUMNS = ["recency_days", "tenure_days"]
 
 
-def build_pipeline():
-    """
-    Builds a scikit-learn pipeline for preprocessing and modeling.
-    Returns:
-        pipeline: Pipeline with preprocessing and logistic regression.
-    """
-    # Skewed positive metrics benefit from log1p before standardization.
-    log_columns = ["frequency", "monetary", "avg_monetary", "purchase_rate"]
-    linear_columns = ["recency_days", "tenure_days"]
+def _build_preprocessor(to_scale: bool) -> ColumnTransformer:
+    """Builds a ColumnTransformer for log and linear RFM features."""
+    log_steps = [
+        ("imputer", SimpleImputer(strategy="median")),
+        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+    ]
 
-    # Median imputation resists heavy-tail outliers and avoids NaNs entering log1p.
-    log_transformer = Pipeline(
-        steps=(
-            ("imputer", SimpleImputer(strategy="median")),
-            ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
-            ("scaler", StandardScaler()),
-        )
-    )
+    linear_steps = [
+        ("imputer", SimpleImputer(strategy="median")),
+    ]
 
-    numerical_transformer = Pipeline(
-        steps=(
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler()),
-        )
-    )
+    # Scale both groups only for linear models that are sensitive to feature magnitude.
+    if to_scale:
+        log_steps.append(("scaler", StandardScaler()))
+        linear_steps.append(("scaler", StandardScaler()))
 
-    preprocessor = ColumnTransformer(
+    return ColumnTransformer(
         transformers=[
-            ("log_transformer", log_transformer, log_columns),
-            ("numerical_transformer", numerical_transformer, linear_columns),
+            ("log_transformer", Pipeline(steps=log_steps), LOG_COLUMNS),
+            ("numerical_transformer", Pipeline(steps=linear_steps), LINEAR_COLUMNS),
         ]
     )
 
-    # Higher max_iter aids convergence on scaled features (fixed seed).
-    pipeline = Pipeline(
+
+def build_pipelines() -> dict[str, Pipeline]:
+    """Builds pipelines for Logistic Regression, Random Forest, and XGBoost."""
+    linear_preprocessor = _build_preprocessor(to_scale=True)
+    tree_preprocessor = _build_preprocessor(to_scale=False)
+
+    # Higher max_iter aids convergence on scaled features with a fixed seed.
+    log_reg_pipeline = Pipeline(
         steps=(
-            ("preprocessor", preprocessor),
-            ("model", LogisticRegression(max_iter=1000, random_state=42)),
+            ("preprocessor", linear_preprocessor),
+            ("log_reg", LogisticRegression(max_iter=1000, random_state=42)),
         )
     )
 
-    return pipeline
+    # Random Forest baseline with 300 trees and fixed seed for reproducibility.
+    random_forest_pipeline = Pipeline(
+        steps=(
+            ("preprocessor", tree_preprocessor),
+            (
+                "random_forest",
+                RandomForestClassifier(n_estimators=300, random_state=42),
+            ),
+        )
+    )
+
+    # XGBoost baseline with 300 trees and fixed seed for reproducibility.
+    xgboost_pipeline = Pipeline(
+        steps=(
+            ("preprocessor", tree_preprocessor),
+            (
+                "xgboost",
+                XGBClassifier(
+                    n_estimators=300,
+                    random_state=42,
+                    eval_metric="logloss",
+                    max_depth=4,
+                ),
+            ),
+        )
+    )
+
+    return {
+        "log_reg_pipeline": log_reg_pipeline,
+        "random_forest_pipeline": random_forest_pipeline,
+        "xgboost_pipeline": xgboost_pipeline,
+    }

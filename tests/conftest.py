@@ -86,5 +86,9 @@ class DummyModel:
 
 
 @pytest.fixture
-def dummy_model() -> DummyModel:
-    return DummyModel()
+def dummy_models() -> dict[str, DummyModel]:
+    return {
+        "log_reg": DummyModel(),
+        "random_forest": DummyModel(),
+        "xgboost": DummyModel(),
+    }

@@ -7,7 +7,15 @@ RAW_DIR = DATA_DIR / "raw"
 SHEET1_PATH = RAW_DIR / "online_retail_II_sheet1.csv"
 SHEET2_PATH = RAW_DIR / "online_retail_II_sheet2.csv"
 
-DEFAULT_MODEL_PATH = BASE_DIR / "models" / "pipeline.joblib"
+DEFAULT_LOG_REG_PATH = BASE_DIR / "models" / "log_reg_pipeline.joblib"
+DEFAULT_RANDOM_FOREST_PATH = BASE_DIR / "models" / "random_forest_pipeline.joblib"
+DEFAULT_XGBOOST_PATH = BASE_DIR / "models" / "xgboost_pipeline.joblib"
+
+MODELS_PATHS = {
+    "log_reg": DEFAULT_LOG_REG_PATH,
+    "random_forest": DEFAULT_RANDOM_FOREST_PATH,
+    "xgboost": DEFAULT_XGBOOST_PATH,
+}
 
 FEATURE_COLS = [
     "recency_days",
