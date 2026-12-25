@@ -2,6 +2,8 @@
 
 Customer churn prediction pipeline built on historical transaction data, evaluated with both overall ranking (`ROC-AUC`) and top-segment retention (`Recall@Top20%`). Since `v0.3.0`, the pipeline supports multi-model training and inference across `log_reg`, `random_forest`, and `xgboost`.
 
+**Live Demo:** https://customer-churn-retention-jm19.onrender.com/docs
+
 ## Problem & Business Objective
 - **Task:** Predict customer churn probability and generate a prioritized Top-K retention list under a limited operational/marketing budget.
 - **Business Impact:** Retaining an existing customer is significantly more cost-effective than acquiring a new one, while retention teams only have capacity to reach a fraction of the customer base.
